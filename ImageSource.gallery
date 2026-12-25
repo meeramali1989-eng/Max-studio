@@ -1,0 +1,250 @@
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
+import 'dart:io';
+
+void main() {
+  runApp(const MaxStudio());
+}
+
+class MaxStudio extends StatelessWidget {
+  const MaxStudio({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Max Studio',
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF10101A),
+        colorScheme: const ColorScheme.dark(
+          primary: Colors.deepPurpleAccent,
+        ),
+      ),
+      home: const HomePage(),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final picker = ImagePicker();
+  final titleController = TextEditingController(
+    text: 'MAX GAMER',
+  );
+
+  File? selectedImage;
+  VideoPlayerController? videoController;
+
+  Future<void> pickImage() async {
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+    );
+
+    if (file != null) {
+      setState(() {
+        selectedImage = File(file.path);
+      });
+    }
+  }
+
+  Future<void> pickVideo() async {
+    final file = await picker.pickVideo(
+      source: ImageSource.gallery,
+    );
+
+    if (file == null) return;
+
+    await videoController?.dispose();
+
+    final controller = VideoPlayerController.file(
+      File(file.path),
+    );
+
+    await controller.initialize();
+
+    setState(() {
+      videoController = controller;
+    });
+  }
+
+  @override
+  void dispose() {
+    videoController?.dispose();
+    titleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'MAX STUDIO',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 2,
+          ),
+        ),
+        backgroundColor: const Color(0xFF191526),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Create Something Amazing',
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 22),
+
+            toolButton(
+              Icons.video_library,
+              'VIDEO EDITOR',
+              pickVideo,
+            ),
+
+            const SizedBox(height: 14),
+
+            toolButton(
+              Icons.image,
+              'THUMBNAIL MAKER',
+              pickImage,
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Thumbnail Preview',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.deepPurple.shade900,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (selectedImage != null)
+                      Image.file(
+                        selectedImage!,
+                        fit: BoxFit.cover,
+                      ),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        color: Colors.black54,
+                        child: Text(
+                          titleController.text,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 27,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.yellow,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(
+                labelText: 'Thumbnail Text',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Video Preview',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            if (videoController != null)
+              Column(
+                children: [
+                  AspectRatio(
+                    aspectRatio:
+                        videoController!.value.aspectRatio,
+                    child: VideoPlayer(videoController!),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      videoController!.value.isPlaying
+                          ? Icons.pause
+                          : Icons.play_arrow,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        videoController!.value.isPlaying
+                            ? videoController!.pause()
+                            : videoController!.play();
+                      });
+                    },
+                  ),
+                ],
+              )
+            else
+              const Text(
+                'Select a video to preview it.',
+                textAlign: TextAlign.center,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget toolButton(
+    IconData icon,
+    String label,
+    VoidCallback action,
+  ) {
+    return ElevatedButton.icon(
+      onPressed: action,
+      icon: Icon(icon),
+      label: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Text(label),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.deepPurple,
+        foregroundColor: Colors.white,
+      ),
+    );
+  }
+}
